@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traffic Intersection Simulation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <section class="layout">
+      <section class="sim card">
+        <div class="sim-head">
+          <div>
+            <p class="kicker">Live View</p>
+            <h2>Intersection</h2>
+          </div>
+          <div class="legend">
+            <span><i class="dot green"></i>Green</span>
+            <span><i class="dot red"></i>Red</span>
+            <span><i class="dot amber"></i>Incident</span>
+          </div>
+        </div>
+        <canvas id="simCanvas" width="900" height="900" aria-label="Traffic simulation canvas"></canvas>
+      </section>
+
+      <aside class="side">
+        <section class="card">
+          <div class="decision-box">
+            <p class="kicker">Current Decision</p>
+            <strong id="decisionText">North-South green</strong>
+            <p id="decisionReason">Baseline rule controller is active.</p>
+            <p id="phaseTimer" class="phase-timer">Switch in 20.0 s</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <p class="kicker">Lane Metrics</p>
+          <h2>Model Inputs</h2>
+          <div class="metric-grid">
+            <article class="metric-block ns">
+              <h3>North-South</h3>
+              <p>Cars waiting: <strong id="nsCars">0</strong></p>
+              <p>Cars approaching: <strong id="nsApproaching">0</strong></p>
+              <p>Total waiting time: <strong id="nsWait">0.0 s</strong></p>
+              <p>Average waiting time: <strong id="nsAvg">0.0 s</strong></p>
+            </article>
+            <article class="metric-block ew">
+              <h3>East-West</h3>
+              <p>Cars waiting: <strong id="ewCars">0</strong></p>
+              <p>Cars approaching: <strong id="ewApproaching">0</strong></p>
+              <p>Total waiting time: <strong id="ewWait">0.0 s</strong></p>
+              <p>Average waiting time: <strong id="ewAvg">0.0 s</strong></p>
+            </article>
+          </div>
+        </section>
+
+        <section class="card">
+          <p class="kicker">Signal State</p>
+          <h2>Decision Context</h2>
+          <div class="metric-grid">
+            <article class="metric-block phase">
+              <p>Current green: <strong id="currentGreen">North-South</strong></p>
+              <p>Green elapsed time: <strong id="greenElapsed">0.0 s</strong></p>
+              <p>Suggested action: <strong id="suggestedAction">Keep</strong></p>
+            </article>
+          </div>
+        </section>
+
+        <section class="card">
+          <p class="kicker">Controls</p>
+          <div class="controls-compact">
+            <div class="controls-top">
+              <h2>Simulation</h2>
+              <label class="field inline-field">
+                <span>Traffic intensity</span>
+                <div class="inline-range">
+                  <input id="intensityInput" type="range" min="0.7" max="1.8" step="0.1" value="1">
+                  <strong id="intensityValue">1.0x</strong>
+                </div>
+              </label>
+              <label class="field inline-field">
+                <span>Auto controller</span>
+                <button id="toggleController" class="button button-small">Enabled</button>
+              </label>
+            </div>
+            <div class="button-row compact-buttons">
+            <button id="enableAi" class="button button-small">AI</button>
+            <button id="keepPhase" class="button secondary button-small">Keep</button>
+            <button id="switchPhase" class="button secondary button-small">Switch</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

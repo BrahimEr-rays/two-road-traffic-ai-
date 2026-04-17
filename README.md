@@ -1,0 +1,132 @@
+# Traffic Light Simulation
+
+This project is a browser-based traffic intersection simulation made for a school project.
+
+The goal of this part of the project is to simulate a real-looking two-road intersection.
+
+## What the simulation shows
+
+The app shows:
+
+- one `North-South` road
+- one `East-West` road
+- traffic lights for both directions
+- cars arriving randomly from both sides
+- cars slowing down, stopping, queueing, and moving again based on the traffic light
+
+The screen is divided into two main parts:
+
+- left side: the road and live traffic simulation
+- right side: traffic information, signal state, and controls
+
+## How the roads work
+
+There are two traffic directions in the simulation:
+
+- `North-South`
+- `East-West`
+
+Only one direction should move through the intersection at a time.
+
+If one side has green:
+
+- cars on that side continue moving
+- cars on the other side slow down when they get close to the stop line
+- cars on the red side stop before the intersection and form a queue
+
+Cars do not stop in the middle of the road when they are still far away. They slow down only when they approach the traffic light area.
+
+## How cars move
+
+Each car:
+
+- appears from outside the screen
+- moves toward the intersection
+- follows the car in front of it
+- keeps a safe gap
+- slows down if the light is red
+- goes through the intersection if the light is green
+- disappears only after it fully leaves the scene
+
+This makes the traffic look more natural and easier to understand.
+
+## Random traffic
+
+Cars are generated at random times from all four directions:
+
+- north
+- south
+- east
+- west
+
+The timing is random so the road does not look repetitive.
+
+There is also a traffic intensity slider in the controls:
+
+- lower value = fewer cars
+- higher value = more cars
+
+## Waiting and queueing
+
+When a car cannot move because of the red light or a queue in front of it:
+
+- it becomes a waiting car
+- its waiting time starts increasing
+
+The simulation counts this information for both main directions:
+
+- how many cars are waiting
+- how many cars are approaching
+- total waiting time
+- average waiting time
+
+These values are shown on the right side of the app.
+
+## Signal state
+
+The app also shows the current traffic signal state:
+
+- which direction currently has green
+- how long that green has been active
+- the current suggested action shown by the baseline logic
+
+This helps the team understand what is happening at each moment in the simulation.
+
+## Controls
+
+The controls allow you to:
+
+- change traffic intensity
+- enable or disable the automatic controller
+- keep the current signal
+- switch the signal manually
+
+These controls are useful for testing different traffic situations.
+
+## Small incident behavior
+
+The simulation can also create a temporary slowdown inside the intersection.
+
+This is used to represent a simple incident or risky moment after the traffic light, where one car slows down for a short time.
+
+It is only a small simulation effect to make the traffic scene feel less perfect and more realistic.
+
+## Files
+
+- `index.html`: page structure
+- `styles.css`: layout and visual design
+- `app.js`: simulation logic, car movement, traffic lights, and controls
+
+## How to run
+
+Open `index.html` in a browser.
+
+## Summary
+
+In simple words, this project currently does three main things:
+
+1. simulates cars arriving and moving through a two-road intersection
+2. shows how traffic lights affect vehicle movement and waiting
+3. provides live traffic data and controls for testing the system
+
+This simulation is the base of the full project.
