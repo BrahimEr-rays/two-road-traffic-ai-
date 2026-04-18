@@ -88,17 +88,40 @@ The app also shows the current traffic signal state:
 
 - which direction currently has green
 - how long that green has been active
-- the current suggested action shown by the baseline logic
+- the current decision reason (fixed timer, AI, or manual override)
 
 This helps the team understand what is happening at each moment in the simulation.
+
+## How the AI decision works (short explanation)
+
+The AI backend uses logistic regression to decide between `keep` and `switch`.
+
+It follows these steps:
+
+1. It receives the current traffic metrics from the simulation.
+2. It builds a feature vector in a fixed order.
+3. It computes a linear score:
+
+	$z = b + w_1x_1 + w_2x_2 + ... + w_nx_n$
+
+4. It converts that score to probability using the sigmoid function:
+
+	$p = \frac{1}{1 + e^{-z}}$
+
+5. It compares probability with the threshold (usually `0.5`):
+	- if `p >= 0.5`, action is `switch`
+	- if `p < 0.5`, action is `keep`
+
+So even if the old raw score `z` is negative, that can still be normal. The final decision is based on probability `p`, not directly on raw score.
+
+For presentation to a teacher, the most important number to report is `p` (the probability), and then briefly mention that `z` is the intermediate score used to compute `p`.
 
 ## Controls
 
 The controls allow you to:
 
 - change traffic intensity
-- enable or disable the automatic controller
-- keep the current signal
+- turn AI mode on or off
 - switch the signal manually
 
 These controls are useful for testing different traffic situations.

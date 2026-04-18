@@ -29,7 +29,7 @@
           <div class="decision-box">
             <p class="kicker">Current Decision</p>
             <strong id="decisionText">North-South green</strong>
-            <p id="decisionReason">Baseline rule controller is active.</p>
+            <p id="decisionReason">Fixed timer controller is active (20s per phase) when AI is off.</p>
             <p id="phaseTimer" class="phase-timer">Switch in 20.0 s</p>
           </div>
         </section>
@@ -39,30 +39,16 @@
           <h2>Model Inputs</h2>
           <div class="metric-grid">
             <article class="metric-block ns">
-              <h3>North-South</h3>
-              <p>Cars waiting: <strong id="nsCars">0</strong></p>
-              <p>Cars approaching: <strong id="nsApproaching">0</strong></p>
-              <p>Total waiting time: <strong id="nsWait">0.0 s</strong></p>
-              <p>Average waiting time: <strong id="nsAvg">0.0 s</strong></p>
+              <h3 id="lineOneTitle">Moving line</h3>
+              <p>Cars waiting: <strong id="lineOneCars">0</strong></p>
+              <p>Cars approaching: <strong id="lineOneApproaching">0</strong></p>
+              <p>Total waiting time: <strong id="lineOneWait">0.0 s</strong></p>
             </article>
             <article class="metric-block ew">
-              <h3>East-West</h3>
-              <p>Cars waiting: <strong id="ewCars">0</strong></p>
-              <p>Cars approaching: <strong id="ewApproaching">0</strong></p>
-              <p>Total waiting time: <strong id="ewWait">0.0 s</strong></p>
-              <p>Average waiting time: <strong id="ewAvg">0.0 s</strong></p>
-            </article>
-          </div>
-        </section>
-
-        <section class="card">
-          <p class="kicker">Signal State</p>
-          <h2>Decision Context</h2>
-          <div class="metric-grid">
-            <article class="metric-block phase">
-              <p>Current green: <strong id="currentGreen">North-South</strong></p>
-              <p>Green elapsed time: <strong id="greenElapsed">0.0 s</strong></p>
-              <p>Suggested action: <strong id="suggestedAction">Keep</strong></p>
+              <h3 id="lineTwoTitle">Stopping line</h3>
+              <p>Cars waiting: <strong id="lineTwoCars">0</strong></p>
+              <p>Cars approaching: <strong id="lineTwoApproaching">0</strong></p>
+              <p>Total waiting time: <strong id="lineTwoWait">0.0 s</strong></p>
             </article>
           </div>
         </section>
@@ -79,15 +65,10 @@
                   <strong id="intensityValue">1.0x</strong>
                 </div>
               </label>
-              <label class="field inline-field">
-                <span>Auto controller</span>
-                <button id="toggleController" class="button button-small">Enabled</button>
-              </label>
             </div>
             <div class="button-row compact-buttons">
-            <button id="enableAi" class="button button-small">AI</button>
-            <button id="keepPhase" class="button secondary button-small">Keep</button>
-            <button id="switchPhase" class="button secondary button-small">Switch</button>
+              <button id="enableAi" class="button button-small">AI</button>
+              <button id="switchPhase" class="button secondary button-small">Switch Now</button>
             </div>
           </div>
         </section>

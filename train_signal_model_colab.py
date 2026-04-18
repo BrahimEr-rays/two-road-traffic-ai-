@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
-from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import train_test_split
 
@@ -85,9 +85,9 @@ def evaluate_predictions(predictions, targets) -> tuple[float, float]:
     return mae, float(accuracy)
 
 
-def export_model(model: LinearRegression, feature_columns: list[str], output_path: Path) -> None:
+def export_model(model: LogisticRegression, feature_columns: list[str], output_path: Path) -> None:
     artifact = {
-        "model_type": "linear_regression_binary_threshold",
+        "model_type": "Logistic_regression_binary_threshold",
         "threshold": 0.5,
         "feature_order": feature_columns,
         "intercept": float(model.intercept_),
@@ -110,7 +110,7 @@ def main() -> None:
         stratify=y,
     )
 
-    model = LinearRegression()
+    model = LogisticRegression()
     model.fit(x_train, y_train)
 
     train_predictions = model.predict(x_train)

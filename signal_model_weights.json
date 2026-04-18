@@ -1,0 +1,25 @@
+{
+  "model_type": "Logistic_regression_binary_threshold",
+  "threshold": 0.5,
+  "feature_order": [
+    "ns_waiting_cars",
+    "ns_approaching_cars",
+    "ns_total_waiting_time",
+    "ew_waiting_cars",
+    "ew_approaching_cars",
+    "ew_total_waiting_time",
+    "current_green_is_ns",
+    "green_elapsed_time"
+  ],
+  "intercept": -1.3696990417407435,
+  "coefficients": [
+    -0.6606369295001902,
+    -0.15474858907764708,
+    0.14339232163310422,
+    -1.3954748855323156,
+    -0.36007089035789,
+    0.3465141408309361,
+    -0.11020464158890611,
+    0.3542182244877324
+  ]
+}

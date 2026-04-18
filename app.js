@@ -2,25 +2,20 @@ const canvas = document.getElementById("simCanvas");
 const ctx = canvas.getContext("2d");
 
 const nodes = {
-  nsCars: document.getElementById("nsCars"),
-  nsApproaching: document.getElementById("nsApproaching"),
-  nsWait: document.getElementById("nsWait"),
-  nsAvg: document.getElementById("nsAvg"),
-  ewCars: document.getElementById("ewCars"),
-  ewApproaching: document.getElementById("ewApproaching"),
-  ewWait: document.getElementById("ewWait"),
-  ewAvg: document.getElementById("ewAvg"),
-  currentGreen: document.getElementById("currentGreen"),
-  greenElapsed: document.getElementById("greenElapsed"),
-  suggestedAction: document.getElementById("suggestedAction"),
+  lineOneTitle: document.getElementById("lineOneTitle"),
+  lineOneCars: document.getElementById("lineOneCars"),
+  lineOneApproaching: document.getElementById("lineOneApproaching"),
+  lineOneWait: document.getElementById("lineOneWait"),
+  lineTwoTitle: document.getElementById("lineTwoTitle"),
+  lineTwoCars: document.getElementById("lineTwoCars"),
+  lineTwoApproaching: document.getElementById("lineTwoApproaching"),
+  lineTwoWait: document.getElementById("lineTwoWait"),
   decisionText: document.getElementById("decisionText"),
   decisionReason: document.getElementById("decisionReason"),
   phaseTimer: document.getElementById("phaseTimer"),
   intensityInput: document.getElementById("intensityInput"),
   intensityValue: document.getElementById("intensityValue"),
-  toggleController: document.getElementById("toggleController"),
   enableAi: document.getElementById("enableAi"),
-  keepPhase: document.getElementById("keepPhase"),
   switchPhase: document.getElementById("switchPhase"),
 };
 
@@ -32,11 +27,12 @@ const CAR_LENGTH = 34;
 const CAR_WIDTH = 19;
 const FOLLOW_GAP = 18;
 const BRAKE_ZONE = 140;
-const MIN_GREEN_TIME = 8;
 const MAX_GREEN_TIME = 20;
 const MAX_DT = 0.05;
 const INCIDENT_ZONE = 64;
 const APPROACH_ZONE = 280;
+const AI_POLL_INTERVAL_MS = 3000;
+const AI_BACKEND_URL = "http://127.0.0.1:8000/predict";
 
 const COLORS = ["#e76f51", "#2a9d8f", "#457b9d", "#e9c46a", "#8d99ae", "#f28482"];
 
@@ -91,7 +87,6 @@ const state = {
   cars: [],
   nextCarId: 1,
   trafficIntensity: 1,
-  autoController: true,
   phase: "northSouth",
   phaseElapsed: 0,
   lights: {
@@ -111,6 +106,7 @@ const state = {
     cooldown: 10,
   },
   aiEnabled: false,
+  aiRequestInFlight: false,
 };
 
 function distanceBetween(a, b) {
@@ -377,29 +373,6 @@ function getModelInput() {
   };
 }
 
-function decideSignalAction(metrics) {
-  const activeKey = metrics.currentGreen;
-  const otherKey = activeKey === "northSouth" ? "eastWest" : "northSouth";
-  const activePressure =
-    metrics[activeKey].waitingCars * 1.1 +
-    metrics[activeKey].approachingCars * 0.75 +
-    metrics[activeKey].totalWaitingTime * 0.12;
-  const otherPressure =
-    metrics[otherKey].waitingCars * 1.4 +
-    metrics[otherKey].approachingCars * 0.6 +
-    metrics[otherKey].totalWaitingTime * 0.18;
-
-  if (metrics.greenElapsedTime < MIN_GREEN_TIME) {
-    return "keep";
-  }
-
-  if (metrics.greenElapsedTime >= MAX_GREEN_TIME) {
-    return "switch";
-  }
-
-  return otherPressure > activePressure * 1.08 ? "switch" : "keep";
-}
-
 function setPhase(stream, reason) {
   state.phase = stream;
   state.phaseElapsed = 0;
@@ -411,39 +384,74 @@ function setPhase(stream, reason) {
 
 function refreshMetrics() {
   const metrics = getModelInput();
+  const movingKey = metrics.currentGreen;
+  const stoppingKey = metrics.currentGreen === "northSouth" ? "eastWest" : "northSouth";
+  const movingMetrics = metrics[movingKey];
+  const stoppingMetrics = metrics[stoppingKey];
 
-  nodes.nsCars.textContent = String(metrics.northSouth.waitingCars);
-  nodes.nsApproaching.textContent = String(metrics.northSouth.approachingCars);
-  nodes.nsWait.textContent = `${metrics.northSouth.totalWaitingTime.toFixed(1)} s`;
-  nodes.nsAvg.textContent = `${metrics.northSouth.averageWaitingTime.toFixed(1)} s`;
-  nodes.ewCars.textContent = String(metrics.eastWest.waitingCars);
-  nodes.ewApproaching.textContent = String(metrics.eastWest.approachingCars);
-  nodes.ewWait.textContent = `${metrics.eastWest.totalWaitingTime.toFixed(1)} s`;
-  nodes.ewAvg.textContent = `${metrics.eastWest.averageWaitingTime.toFixed(1)} s`;
-  nodes.currentGreen.textContent = metrics.currentGreen === "northSouth" ? "North-South" : "East-West";
-  nodes.greenElapsed.textContent = `${metrics.greenElapsedTime.toFixed(1)} s`;
-  nodes.suggestedAction.textContent = decideSignalAction(metrics) === "switch" ? "Switch" : "Keep";
+  nodes.lineOneTitle.textContent = `Moving line (${movingKey === "northSouth" ? "North-South" : "East-West"})`;
+  nodes.lineOneCars.textContent = String(movingMetrics.waitingCars);
+  nodes.lineOneApproaching.textContent = String(movingMetrics.approachingCars);
+  nodes.lineOneWait.textContent = `${movingMetrics.totalWaitingTime.toFixed(1)} s`;
+
+  nodes.lineTwoTitle.textContent = `Stopping line (${stoppingKey === "northSouth" ? "North-South" : "East-West"})`;
+  nodes.lineTwoCars.textContent = String(stoppingMetrics.waitingCars);
+  nodes.lineTwoApproaching.textContent = String(stoppingMetrics.approachingCars);
+  nodes.lineTwoWait.textContent = `${stoppingMetrics.totalWaitingTime.toFixed(1)} s`;
 
   return metrics;
 }
 
-function updateController(dt) {
-  state.phaseElapsed += dt;
-  const metrics = refreshMetrics();
-  const timeLeft = Math.max(0, MAX_GREEN_TIME - state.phaseElapsed);
-  nodes.phaseTimer.textContent = `Max switch in ${timeLeft.toFixed(1)} s`;
-
-  if (!state.autoController) {
+async function requestAiDecision() {
+  if (!state.aiEnabled || state.aiRequestInFlight) {
     return;
   }
 
-  const action = decideSignalAction(metrics);
-  if (action !== "switch") {
+  state.aiRequestInFlight = true;
+
+  try {
+    const response = await fetch(AI_BACKEND_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(getModelInput()),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Backend returned ${response.status}`);
+    }
+
+    const prediction = await response.json();
+    window.trafficSimulationAPI.applyAction(
+      prediction.action,
+      `AI backend decision: ${prediction.action} (score ${prediction.score}).`,
+    );
+  } catch (error) {
+    nodes.decisionReason.textContent = `AI backend error: ${error.message}`;
+  } finally {
+    state.aiRequestInFlight = false;
+  }
+}
+
+function updateController(dt) {
+  state.phaseElapsed += dt;
+  refreshMetrics();
+  const timeLeft = Math.max(0, MAX_GREEN_TIME - state.phaseElapsed);
+  nodes.phaseTimer.textContent = state.aiEnabled
+    ? `AI mode active (${state.phaseElapsed.toFixed(1)} s elapsed)`
+    : `Fixed switch in ${timeLeft.toFixed(1)} s`;
+
+  if (state.aiEnabled) {
+    return;
+  }
+
+  if (state.phaseElapsed < MAX_GREEN_TIME) {
     return;
   }
 
   const nextPhase = state.phase === "northSouth" ? "eastWest" : "northSouth";
-  setPhase(nextPhase, "Adaptive baseline controller switched because the other side has higher traffic pressure.");
+  setPhase(nextPhase, "Fixed timer switched phase after 20 seconds.");
 }
 
 function drawBackground() {
@@ -587,25 +595,15 @@ function bindControls() {
     nodes.intensityValue.textContent = `${state.trafficIntensity.toFixed(1)}x`;
   });
 
-  nodes.toggleController.addEventListener("click", () => {
-    state.autoController = !state.autoController;
-    nodes.toggleController.textContent = state.autoController ? "Enabled" : "Disabled";
-    nodes.decisionReason.textContent = state.autoController
-      ? "Baseline rule controller is active."
-      : "Auto controller disabled. Manual testing mode is active.";
-  });
-
   nodes.enableAi.addEventListener("click", () => {
     state.aiEnabled = !state.aiEnabled;
-    nodes.enableAi.textContent = state.aiEnabled ? "AI Enabled" : "Enable AI";
+    nodes.enableAi.textContent = state.aiEnabled ? "AI On" : "AI";
     nodes.decisionReason.textContent = state.aiEnabled
-      ? "AI mode is enabled. Connect your backend to start using model decisions."
-      : "AI mode is disabled. Baseline simulation mode is active.";
-  });
-
-  nodes.keepPhase.addEventListener("click", () => {
-    state.phaseElapsed = 0;
-    nodes.decisionReason.textContent = "Manual override kept the current green phase.";
+      ? "AI mode is enabled. The frontend now asks the backend every 3 seconds."
+      : "AI mode is disabled. Fixed timer controller is active (20s per phase).";
+    if (state.aiEnabled) {
+      requestAiDecision();
+    }
   });
 
   nodes.switchPhase.addEventListener("click", () => {
@@ -625,12 +623,7 @@ window.trafficSimulationAPI = {
       setPhase(nextPhase, reason);
       return;
     }
-    state.phaseElapsed = 0;
     nodes.decisionReason.textContent = reason;
-  },
-  setAutoController(enabled) {
-    state.autoController = Boolean(enabled);
-    nodes.toggleController.textContent = state.autoController ? "Enabled" : "Disabled";
   },
 };
 
@@ -654,7 +647,8 @@ function tick(now) {
 }
 
 bindControls();
-setPhase("northSouth", "Adaptive baseline controller is active.");
+setPhase("northSouth", "Fixed timer controller is active (20s per phase) when AI is off.");
 refreshMetrics();
 render();
+setInterval(requestAiDecision, AI_POLL_INTERVAL_MS);
 requestAnimationFrame(tick);
